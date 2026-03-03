@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KitobOyin — Kitobni O'yinga Aylantir</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  :root {
+    --ink: #0d0a05;
+    --parchment: #f5edd6;
+    --gold: #c9a84c;
+    --gold-light: #e8cc7a;
+    --crimson: #8b1a1a;
+    --mist: #d4c9b0;
+    --shadow: rgba(13,10,5,0.6);
+    --glow: rgba(201,168,76,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--ink);
+    color: var(--parchment);
+    font-family: 'Crimson Pro', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='28' viewBox='0 0 20 28'%3E%3Cpath d='M10 0 L12 18 L10 24 L8 18 Z' fill='%23c9a84c'/%3E%3C/svg%3E") 10 0, auto;
+  }
+
+  /* === BACKGROUND TEXTURE === */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 50% at 20% 20%, rgba(139,26,26,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 80% 70%, rgba(201,168,76,0.06) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(201,168,76,0.015) 2px, rgba(201,168,76,0.015) 3px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* floating particles */
+  .particles { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+  .particle {
+    position: absolute;
+    width: 2px; height: 2px;
+    background: var(--gold);
+    border-radius: 50%;
+    opacity: 0;
+    animation: float var(--dur) var(--delay) infinite ease-in-out;
+  }
+  @keyframes float {
+    0%,100% { opacity: 0; transform: translateY(0) scale(0); }
+    20%,80% { opacity: 0.4; }
+    50% { transform: translateY(-60px) scale(1.5); }
+  }
+
+  /* === SCREENS === */
+  .screen { position: relative; z-index: 2; display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .screen.active { animation: fadeIn 0.8s ease; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }
+
+  /* === UPLOAD SCREEN === */
+  #upload-screen { padding: 40px 20px; }
+
+  .logo {
+    text-align: center;
+    margin-bottom: 60px;
+  }
+  .logo h1 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    color: var(--gold);
+    text-shadow: 0 0 40px var(--glow), 0 2px 4px rgba(0,0,0,0.8);
+    letter-spacing: 4px;
+    line-height: 1.1;
+  }
+  .logo p {
+    font-size: 1.1rem;
+    color: var(--mist);
+    font-style: italic;
+    margin-top: 12px;
+    letter-spacing: 2px;
+  }
+
+  .upload-zone {
+    width: min(560px, 90vw);
+    border: 2px dashed var(--gold);
+    border-radius: 4px;
+    padding: 60px 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: rgba(201,168,76,0.03);
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(201,168,76,0.1) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .upload-zone:hover::before, .upload-zone.drag-over::before { opacity: 1; }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--gold-light);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 40px rgba(201,168,76,0.15);
+  }
+  .upload-icon {
+    font-size: 4rem;
+    margin-bottom: 20px;
+    display: block;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+  .upload-zone h3 {
+    font-family: 'Cinzel Decorative', serif;
+    color: var(--gold);
+    font-size: 1.3rem;
+    margin-bottom: 10px;
+  }
+  .upload-zone p { color: var(--mist); font-size: 0.95rem; line-height: 1.7; }
+  .file-types {
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 20px;
+  }
+  .file-tag {
+    background: rgba(201,168,76,0.1);
+    border: 1px solid rgba(201,168,76,0.3);
+    color: var(--gold);
+    padding: 4px 12px;
+    border-radius: 2px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+  }
+  #file-input { display: none; }
+
+  /* === LOADING SCREEN === */
+  #loading-screen { gap: 30px; }
+  .tome {
+    width: 80px; height: 100px;
+    position: relative;
+    animation: bookBounce 1.5s infinite ease-in-out;
+  }
+  @keyframes bookBounce { 0%,100%{transform:translateY(0) rotate(-2deg)} 50%{transform:translateY(-15px) rotate(2deg)} }
+  .tome-cover {
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, var(--crimson), #5a0e0e);
+    border-radius: 4px 12px 12px 4px;
+    border-left: 8px solid #4a0808;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.5rem;
+    color: var(--gold-light);
+    text-align: center;
+    box-shadow: 4px 4px 20px rgba(0,0,0,0.6);
+  }
+  .loading-text {
+    font-family: 'Cinzel Decorative', serif;
+    color: var(--gold);
+    font-size: 1.1rem;
+    text-align: center;
+    letter-spacing: 3px;
+  }
+  .loading-sub {
+    color: var(--mist);
+    font-style: italic;
+    font-size: 1rem;
+    text-align: center;
+  }
+  .progress-bar {
+    width: 300px; height: 3px;
+    background: rgba(201,168,76,0.2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--crimson), var(--gold));
+    border-radius: 2px;
+    animation: progressAnim 3s ease-in-out infinite;
+  }
+  @keyframes progressAnim { 0%{width:0%} 80%{width:90%} 100%{width:90%} }
+
+  /* === GAME SCREEN === */
+  #game-screen {
+    display: none;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: 0;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+  #game-screen.active { display: flex; }
+
+  .game-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    border-bottom: 1px solid rgba(201,168,76,0.2);
+    background: rgba(13,10,5,0.8);
+    backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .game-title-small {
+    font-family: 'Cinzel Decorative', serif;
+    color: var(--gold);
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+  }
+  .stats-row { display: flex; gap: 24px; align-items: center; }
+  .stat {
+    display: flex; align-items: center; gap: 6px;
+    color: var(--mist); font-size: 0.85rem;
+  }
+  .stat-val { color: var(--gold); font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+
+  .game-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 0;
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 40px 32px;
+    align-items: start;
+  }
+  @media(max-width:768px) {
+    .game-body { grid-template-columns: 1fr; padding: 20px 16px; }
+  }
+
+  /* Scene panel */
+  .scene-panel { padding-right: 40px; }
+  @media(max-width:768px) { .scene-panel { padding-right: 0; } }
+
+  .chapter-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(139,26,26,0.2);
+    border: 1px solid rgba(139,26,26,0.4);
+    color: #d47070;
+    padding: 6px 16px;
+    font-size: 0.75rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 24px;
+  }
+
+  .scene-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.4rem, 3vw, 2.2rem);
+    color: var(--gold);
+    line-height: 1.3;
+    margin-bottom: 24px;
+    text-shadow: 0 2px 20px rgba(201,168,76,0.3);
+  }
+
+  .scene-art {
+    width: 100%;
+    height: 220px;
+    background: linear-gradient(135deg, rgba(139,26,26,0.15) 0%, rgba(13,10,5,0.8) 50%, rgba(201,168,76,0.08) 100%);
+    border: 1px solid rgba(201,168,76,0.15);
+    margin-bottom: 28px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 5rem;
+    position: relative;
+    overflow: hidden;
+    border-radius: 2px;
+  }
+  .scene-art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      45deg,
+      transparent, transparent 10px,
+      rgba(201,168,76,0.02) 10px, rgba(201,168,76,0.02) 11px
+    );
+  }
+
+  .scene-text {
+    font-size: 1.1rem;
+    line-height: 1.9;
+    color: var(--parchment);
+    font-weight: 300;
+    margin-bottom: 32px;
+    border-left: 2px solid rgba(201,168,76,0.3);
+    padding-left: 20px;
+  }
+
+  .choices-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 4px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    opacity: 0.7;
+  }
+
+  .choices { display: flex; flex-direction: column; gap: 12px; }
+
+  .choice-btn {
+    background: rgba(201,168,76,0.05);
+    border: 1px solid rgba(201,168,76,0.25);
+    color: var(--parchment);
+    padding: 16px 20px;
+    text-align: left;
+    cursor: pointer;
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    transition: all 0.25s;
+    border-radius: 2px;
+    display: flex; align-items: flex-start; gap: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .choice-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(201,168,76,0.1) 0%, transparent 60%);
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+  }
+  .choice-btn:hover::before { transform: translateX(0); }
+  .choice-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold-light);
+    transform: translateX(4px);
+  }
+  .choice-letter {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.8rem;
+    color: var(--gold);
+    min-width: 20px;
+    margin-top: 2px;
+    opacity: 0.7;
+  }
+  .choice-btn:hover .choice-letter { opacity: 1; }
+
+  /* Side panel */
+  .side-panel {
+    border-left: 1px solid rgba(201,168,76,0.15);
+    padding-left: 32px;
+  }
+  @media(max-width:768px) {
+    .side-panel { border-left: none; padding-left: 0; border-top: 1px solid rgba(201,168,76,0.15); padding-top: 24px; margin-top: 32px; }
+  }
+
+  .side-section { margin-bottom: 32px; }
+  .side-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    opacity: 0.6;
+  }
+
+  .inventory {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .inv-item {
+    background: rgba(201,168,76,0.08);
+    border: 1px solid rgba(201,168,76,0.2);
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    color: var(--mist);
+    border-radius: 2px;
+    display: flex; align-items: center; gap: 6px;
+    animation: itemAppear 0.4s ease;
+  }
+  @keyframes itemAppear { from{opacity:0;transform:scale(0.8)} to{opacity:1;transform:scale(1)} }
+
+  .char-list { display: flex; flex-direction: column; gap: 8px; }
+  .char-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(201,168,76,0.1);
+    border-radius: 2px;
+  }
+  .char-avatar {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--crimson), #5a0e0e);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .char-name { color: var(--gold-light); font-size: 0.9rem; font-weight: 600; }
+  .char-role { color: var(--mist); font-size: 0.78rem; font-style: italic; }
+
+  .history-list { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .history-list::-webkit-scrollbar { width: 3px; }
+  .history-list::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.3); }
+  .hist-item {
+    font-size: 0.82rem;
+    color: var(--mist);
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(201,168,76,0.08);
+    font-style: italic;
+  }
+
+  /* === ENDING SCREEN === */
+  #ending-screen {
+    padding: 60px 20px;
+    text-align: center;
+    gap: 24px;
+    flex-direction: column;
+  }
+  .ending-icon { font-size: 5rem; animation: pulse 2s infinite; }
+  .ending-title {
+    font-family: 'Cinzel Decorative', serif;
+    color: var(--gold);
+    font-size: clamp(1.8rem, 5vw, 3.5rem);
+    text-shadow: 0 0 40px var(--glow);
+  }
+  .ending-summary {
+    max-width: 600px;
+    font-size: 1.15rem;
+    line-height: 1.9;
+    color: var(--parchment);
+    font-style: italic;
+  }
+  .btn-gold {
+    background: transparent;
+    border: 2px solid var(--gold);
+    color: var(--gold);
+    padding: 14px 40px;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.9rem;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-top: 10px;
+  }
+  .btn-gold:hover {
+    background: var(--gold);
+    color: var(--ink);
+    box-shadow: 0 0 30px rgba(201,168,76,0.4);
+  }
+
+  /* Ornaments */
+  .ornament {
+    text-align: center;
+    color: rgba(201,168,76,0.3);
+    font-size: 1.5rem;
+    letter-spacing: 12px;
+    margin: 20px 0;
+  }
+
+  /* Result feedback */
+  .result-flash {
+    position: fixed;
+    top: 80px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(13,10,5,0.95);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 12px 28px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    z-index: 999;
+    animation: flashAnim 2s ease forwards;
+    border-radius: 2px;
+  }
+  @keyframes flashAnim {
+    0%{opacity:0;top:60px} 20%{opacity:1;top:80px} 70%{opacity:1} 100%{opacity:0;top:60px}
+  }
+
+  /* Error */
+  .error-box {
+    background: rgba(139,26,26,0.15);
+    border: 1px solid rgba(139,26,26,0.4);
+    color: #d47070;
+    padding: 16px 24px;
+    border-radius: 2px;
+    font-size: 0.9rem;
+    max-width: 400px;
+    margin-top: 20px;
+    display: none;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<!-- Particles -->
+<div class="particles" id="particles"></div>
+
+<!-- ═══════════════════ UPLOAD SCREEN ═══════════════════ -->
+<div id="upload-screen" class="screen active">
+  <div class="logo">
+    <h1>📖 KitobOyin</h1>
+    <p>Kitobni yukla — Sarguzashtni boshla</p>
+  </div>
+
+  <div class="upload-zone" id="upload-zone">
+    <span class="upload-icon">🗂️</span>
+    <h3>Kitobingizni Yuklang</h3>
+    <p>Faylni bu yerga tashlang yoki bosing<br>
+    <em>Kitob matnidan interaktiv o'yin yaratiladi</em></p>
+    <div class="file-types">
+      <span class="file-tag">.PDF</span>
+      <span class="file-tag">.DOCX</span>
+      <span class="file-tag">.TXT</span>
+    </div>
+    <input type="file" id="file-input" accept=".pdf,.docx,.txt">
+  </div>
+  <div class="error-box" id="error-box"></div>
+
+  <div class="ornament" style="margin-top:40px">✦ ✦ ✦</div>
+  <p style="color:var(--mist);font-style:italic;font-size:0.9rem;text-align:center;max-width:420px">
+    Kitobingiz AI tomonidan tahlil qilinib, <br>har bir sahifasi sarguzasht sahnasiga aylantiriladi
+  </p>
+</div>
+
+<!-- ═══════════════════ LOADING SCREEN ═══════════════════ -->
+<div id="loading-screen" class="screen">
+  <div class="tome">
+    <div class="tome-cover">KITOB<br>TAHLIL</div>
+  </div>
+  <div class="loading-text">O'YIN YARATILMOQDA</div>
+  <div class="loading-sub" id="loading-sub">Kitob o'qilmoqda...</div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+</div>
+
+<!-- ═══════════════════ GAME SCREEN ═══════════════════ -->
+<div id="game-screen" class="screen">
+  <header class="game-header">
+    <div class="game-title-small" id="book-name-header">KitobOyin</div>
+    <div class="stats-row">
+      <div class="stat">🗺️ Bob: <span class="stat-val" id="stat-chapter">1</span></div>
+      <div class="stat">⭐ Ball: <span class="stat-val" id="stat-score">0</span></div>
+      <div class="stat">🔑 Topilmalar: <span class="stat-val" id="stat-items">0</span></div>
+    </div>
+  </header>
+
+  <div class="game-body">
+    <div class="scene-panel">
+      <div class="chapter-badge" id="chapter-badge">⚔️ BOB 1</div>
+      <h2 class="scene-title" id="scene-title">...</h2>
+      <div class="scene-art" id="scene-art">🏰</div>
+      <div class="scene-text" id="scene-text">...</div>
+      <div class="choices-label">— Nima qilasiz? —</div>
+      <div class="choices" id="choices-container"></div>
+    </div>
+
+    <aside class="side-panel">
+      <div class="side-section">
+        <div class="side-label">👜 Narsalar</div>
+        <div class="inventory" id="inventory"></div>
+      </div>
+      <div class="side-section">
+        <div class="side-label">👥 Personajlar</div>
+        <div class="char-list" id="char-list"></div>
+      </div>
+      <div class="side-section">
+        <div class="side-label">📜 O'tgan sahifalar</div>
+        <div class="history-list" id="history-list"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ═══════════════════ ENDING SCREEN ═══════════════════ -->
+<div id="ending-screen" class="screen">
+  <div class="ending-icon" id="ending-icon">🏆</div>
+  <h2 class="ending-title" id="ending-title">Sarguzasht Tugadi!</h2>
+  <div class="ornament">✦ ✦ ✦</div>
+  <p class="ending-summary" id="ending-summary"></p>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:20px">
+    <button class="btn-gold" onclick="restartGame()">🔄 Qayta O'yna</button>
+    <button class="btn-gold" onclick="newBook()">📚 Yangi Kitob</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  PARTICLES
+// ══════════════════════════════════════════
+const pc = document.getElementById('particles');
+for(let i=0;i<30;i++){
+  const p=document.createElement('div');
+  p.className='particle';
+  p.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;--dur:${3+Math.random()*6}s;--delay:${-Math.random()*6}s`;
+  pc.appendChild(p);
+}
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let gameData = null;
+let currentSceneIndex = 0;
+let score = 0;
+let inventory = [];
+let history = [];
+
+// ══════════════════════════════════════════
+//  SCREEN MANAGER
+// ══════════════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>{
+    s.classList.remove('active');
+    if(s.id==='game-screen') s.style.display='none';
+  });
+  const s=document.getElementById(id);
+  if(id==='game-screen'){
+    s.style.display='flex';
+    s.classList.add('active');
+  } else {
+    s.classList.add('active');
+  }
+}
+
+// ══════════════════════════════════════════
+//  FILE UPLOAD
+// ══════════════════════════════════════════
+const zone = document.getElementById('upload-zone');
+const inp = document.getElementById('file-input');
+
+zone.onclick=()=>inp.click();
+zone.ondragover=(e)=>{e.preventDefault();zone.classList.add('drag-over');};
+zone.ondragleave=()=>zone.classList.remove('drag-over');
+zone.ondrop=(e)=>{
+  e.preventDefault();
+  zone.classList.remove('drag-over');
+  if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+};
+inp.onchange=(e)=>{ if(e.target.files[0]) handleFile(e.target.files[0]); };
+
+async function handleFile(file){
+  showError('');
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(!['pdf','docx','txt'].includes(ext)){
+    showError("Faqat PDF, DOCX yoki TXT fayllar qabul qilinadi!");
+    return;
+  }
+
+  showScreen('loading-screen');
+  updateLoading('Fayl o\'qilmoqda...');
+
+  try {
+    let text='';
+    if(ext==='txt') text=await file.text();
+    else if(ext==='docx') text=await extractDocx(file);
+    else if(ext==='pdf') text=await extractPdf(file);
+
+    text=text.trim();
+    if(text.length<200){
+      showScreen('upload-screen');
+      showError("Kitob matni juda qisqa. Boshqa fayl yuklang.");
+      return;
+    }
+
+    // Limit text to ~12000 chars for API
+    const excerpt = text.length>12000 ? text.substring(0,12000)+'...' : text;
+
+    updateLoading('AI kitobni tahlil qilmoqda...');
+    const data = await generateGameFromText(excerpt, file.name.replace(/\.[^.]+$/,''));
+    gameData = data;
+    currentSceneIndex = 0;
+    score = 0;
+    inventory = [];
+    history = [];
+    document.getElementById('book-name-header').textContent = data.bookTitle || file.name;
+    renderScene();
+    showScreen('game-screen');
+  } catch(err){
+    console.error(err);
+    showScreen('upload-screen');
+    showError("Xatolik yuz berdi: "+err.message);
+  }
+}
+
+async function extractDocx(file){
+  return new Promise((res,rej)=>{
+    const reader=new FileReader();
+    reader.onload=async(e)=>{
+      try {
+        const result=await mammoth.extractRawText({arrayBuffer:e.target.result});
+        res(result.value);
+      } catch(err){rej(err);}
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+async function extractPdf(file){
+  // Use PDF.js from CDN
+  if(!window.pdfjsLib){
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+  const ab=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:ab}).promise;
+  let text='';
+  const maxPages=Math.min(pdf.numPages,40);
+  for(let i=1;i<=maxPages;i++){
+    const page=await pdf.getPage(i);
+    const tc=await page.getTextContent();
+    text+=tc.items.map(x=>x.str).join(' ')+'\n';
+  }
+  return text;
+}
+
+function loadScript(src){
+  return new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src=src;
+    s.onload=res;
+    s.onerror=rej;
+    document.head.appendChild(s);
+  });
+}
+
+// ══════════════════════════════════════════
+//  AI GAME GENERATION
+// ══════════════════════════════════════════
+async function generateGameFromText(text, filename){
+  updateLoading('AI o\'yin sahnalarini yaratmoqda...');
+
+  const prompt=`Sen adabiy tahlilchi va o'yin dizaynerisin. Quyidagi kitob matni asosida interaktiv "tanlov-asosli sarguzasht o'yini" yaratishing kerak.
+
+KITOB MATNI:
+---
+${text}
+---
+
+VAZIFA: Kitobni o'qib, uning asosiy voqealarini, personajlarini va mavzularini to'liq ochib beradigan interaktiv o'yin yarat.
+
+MUHIM QOIDALAR:
+1. Hech qanday qisqartma yo'q — kitobning haqiqiy voqealarini, personajlarini, joylarini ishlatish
+2. Kamida 8-12 ta sahna yaratish
+3. Har bir sahnada 2-4 ta tanlov bo'lsin
+4. Tanlovlar o'quvchini kitobning turli qismlarini kashf etishga undasin
+5. Personajlar kitobdagi haqiqiy nomlar bilan bo'lsin
+6. Inventar narsalar (kitobdagi ob'yektlar) qo'shsin
+7. O'yin kitobning tugashiga mos xotimaga ega bo'lsin
+
+JSON FORMATIDA JAVOB BER (boshqa hech narsa yozma, faqat JSON):
+{
+  "bookTitle": "Kitob nomi",
+  "intro": "Kitob haqida 1-2 jumlali kirish",
+  "characters": [
+    {"name": "Ism", "role": "Vazifasi", "emoji": "😀"}
+  ],
+  "scenes": [
+    {
+      "id": 1,
+      "chapterName": "Bob nomi",
+      "title": "Sahna sarlavhasi",
+      "emoji": "🏰",
+      "text": "Bu yerda kitobdan olingan voqea batafsil bayon qilinadi. Kamida 4-6 jumla. Personajlar, muloqotlar, his-tuyg'ular kirishi kerak.",
+      "items": ["topilgan narsa"],
+      "choices": [
+        {"text": "Tanlov matni (kitobdagi voqeaga mos)", "nextScene": 2, "scoreBonus": 10, "feedback": "Qisqa natija"},
+        {"text": "Boshqa tanlov", "nextScene": 3, "scoreBonus": 5, "feedback": "Qisqa natija"}
+      ]
+    }
+  ],
+  "ending": {
+    "emoji": "🏆",
+    "title": "Xotima sarlavhasi",
+    "summary": "Kitobning tugashi va umumiy xulosasi. 4-6 jumla."
+  }
+}`;
+
+  const resp=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',
+      max_tokens:4000,
+      messages:[{role:'user',content:prompt}]
+    })
+  });
+
+  if(!resp.ok){
+    const err=await resp.json();
+    throw new Error(err.error?.message||'API xatosi');
+  }
+
+  const data=await resp.json();
+  const rawText=data.content.map(c=>c.text||'').join('');
+  
+  // Extract JSON
+  let jsonStr=rawText.trim();
+  const match=jsonStr.match(/\{[\s\S]*\}/);
+  if(match) jsonStr=match[0];
+  
+  return JSON.parse(jsonStr);
+}
+
+// ══════════════════════════════════════════
+//  GAME RENDERING
+// ══════════════════════════════════════════
+function renderScene(){
+  if(!gameData||!gameData.scenes) return;
+  
+  // Check ending
+  if(currentSceneIndex>=gameData.scenes.length){
+    showEnding();
+    return;
+  }
+
+  const scene=gameData.scenes[currentSceneIndex];
+  
+  // Update stats
+  document.getElementById('stat-chapter').textContent=currentSceneIndex+1;
+  document.getElementById('stat-score').textContent=score;
+  document.getElementById('stat-items').textContent=inventory.length;
+
+  // Chapter badge
+  document.getElementById('chapter-badge').innerHTML=`${scene.emoji||'⚔️'} ${scene.chapterName||'BOB '+( currentSceneIndex+1)}`;
+
+  // Title
+  document.getElementById('scene-title').textContent=scene.title||'Sahna';
+
+  // Art
+  document.getElementById('scene-art').textContent=scene.emoji||'🏰';
+
+  // Text
+  document.getElementById('scene-text').textContent=scene.text||'';
+
+  // Add items to inventory
+  if(scene.items&&scene.items.length>0){
+    scene.items.forEach(item=>{
+      if(!inventory.includes(item)){
+        inventory.push(item);
+        showFlash('🎒 Yangi narsa: '+item);
+      }
+    });
+    renderInventory();
+    document.getElementById('stat-items').textContent=inventory.length;
+  }
+
+  // Choices
+  const cc=document.getElementById('choices-container');
+  cc.innerHTML='';
+  const letters=['A','B','C','D'];
+  (scene.choices||[]).forEach((ch,i)=>{
+    const btn=document.createElement('button');
+    btn.className='choice-btn';
+    btn.innerHTML=`<span class="choice-letter">${letters[i]}</span><span>${ch.text}</span>`;
+    btn.onclick=()=>handleChoice(ch,scene.title);
+    cc.appendChild(btn);
+  });
+
+  // Sidebar
+  renderCharacters();
+}
+
+function handleChoice(choice, sceneTitle){
+  // Score
+  score+=(choice.scoreBonus||10);
+  document.getElementById('stat-score').textContent=score;
+
+  // History
+  history.unshift(sceneTitle+' → '+choice.text.substring(0,50));
+  if(history.length>10) history.pop();
+  renderHistory();
+
+  // Flash feedback
+  if(choice.feedback) showFlash(choice.feedback);
+
+  // Next scene
+  const nextId=choice.nextScene;
+  const nextIdx=gameData.scenes.findIndex(s=>s.id===nextId);
+  
+  if(nextIdx>=0){
+    currentSceneIndex=nextIdx;
+  } else {
+    currentSceneIndex++;
+  }
+
+  // Animate transition
+  const sp=document.querySelector('.scene-panel');
+  sp.style.opacity='0';
+  sp.style.transform='translateX(20px)';
+  setTimeout(()=>{
+    sp.style.transition='opacity 0.4s, transform 0.4s';
+    sp.style.opacity='1';
+    sp.style.transform='translateX(0)';
+    renderScene();
+  },100);
+  setTimeout(()=>{ sp.style.transition=''; },600);
+}
+
+function renderInventory(){
+  const iv=document.getElementById('inventory');
+  iv.innerHTML='';
+  if(inventory.length===0){
+    iv.innerHTML='<span style="color:var(--mist);font-style:italic;font-size:0.85rem">Hali bo\'sh</span>';
+    return;
+  }
+  inventory.forEach(item=>{
+    const el=document.createElement('div');
+    el.className='inv-item';
+    el.innerHTML=`🔹 ${item}`;
+    iv.appendChild(el);
+  });
+}
+
+function renderCharacters(){
+  const cl=document.getElementById('char-list');
+  cl.innerHTML='';
+  if(!gameData.characters) return;
+  gameData.characters.slice(0,5).forEach(ch=>{
+    const el=document.createElement('div');
+    el.className='char-card';
+    el.innerHTML=`
+      <div class="char-avatar">${ch.emoji||'👤'}</div>
+      <div>
+        <div class="char-name">${ch.name}</div>
+        <div class="char-role">${ch.role}</div>
+      </div>`;
+    cl.appendChild(el);
+  });
+}
+
+function renderHistory(){
+  const hl=document.getElementById('history-list');
+  hl.innerHTML='';
+  history.forEach(h=>{
+    const el=document.createElement('div');
+    el.className='hist-item';
+    el.textContent=h;
+    hl.appendChild(el);
+  });
+}
+
+function showEnding(){
+  const end=gameData.ending||{};
+  document.getElementById('ending-icon').textContent=end.emoji||'🏆';
+  document.getElementById('ending-title').textContent=(end.title||'Sarguzasht Tugadi!')+' — '+score+' ball';
+  document.getElementById('ending-summary').textContent=end.summary||'Kitobni to\'liq o\'yadingiz!';
+  showScreen('ending-screen');
+}
+
+function restartGame(){
+  currentSceneIndex=0;
+  score=0;
+  inventory=[];
+  history=[];
+  renderInventory();
+  renderHistory();
+  renderScene();
+  showScreen('game-screen');
+}
+
+function newBook(){
+  gameData=null;
+  document.getElementById('file-input').value='';
+  showScreen('upload-screen');
+}
+
+// ══════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════
+function showFlash(msg){
+  const existing=document.querySelector('.result-flash');
+  if(existing) existing.remove();
+  const el=document.createElement('div');
+  el.className='result-flash';
+  el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),2200);
+}
+
+function showError(msg){
+  const eb=document.getElementById('error-box');
+  eb.textContent=msg;
+  eb.style.display=msg?'block':'none';
+}
+
+function updateLoading(msg){
+  document.getElementById('loading-sub').textContent=msg;
+}
+
+// Init
+renderInventory();
+</script>
+</body>
+</html>
